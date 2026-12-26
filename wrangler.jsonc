@@ -22,4 +22,5 @@
   // 隐藏设置页未连接时的 App 入口，可在下面的 vars 中加入 "CALENDS_APP_PROMO": "false"。
   // "vars": { "SITE_URL": "https://calends.example.com", "MAIL_FROM": "calends@example.com", "MAIL_FROM_NAME": "Calends" },
   "observability": { "enabled": true },
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "calends-files" }],
 }
