@@ -2,8 +2,8 @@ name: Sync upstream
 
 # 适配 Cloudflare 一键部署副本：导入仓库与上游无共同历史，官方 --ff-only 同步无法使用。
 # 本工作流做文件树同步：拉取上游目标版本的文件树覆盖本仓库，保留 wrangler.jsonc 中的
-# D1 database_id 与本工作流文件本身；有变化才提交推送，触发 Workers Builds 自动部署。
-# 注意：不要直接修改本仓库文件（database_id 除外），本地改动会被下次同步覆盖。
+# D1 database_id、R2 FILES 绑定与本工作流文件本身；有变化才提交推送，触发 Workers Builds 自动部署。
+# 注意：不要直接修改本仓库文件（database_id 与 R2 绑定除外），本地改动会被下次同步覆盖。
 
 on:
   workflow_dispatch:
@@ -91,8 +91,13 @@ jobs:
               if needle not in text:
                   sys.exit('migrations_dir pattern not found in wrangler.jsonc; aborting')
               text = text.replace(needle, needle + f',"database_id": "{db_id}"', 1)
-              open(path, 'w').write(text)
-          print('database_id preserved in wrangler.jsonc')
+          if '"r2_buckets"' not in text:
+              anchor = '"observability": { "enabled": true },'
+              if anchor not in text:
+                  sys.exit('observability anchor not found in wrangler.jsonc; aborting')
+              text = text.replace(anchor, anchor + '\n  "r2_buckets": [{ "binding": "FILES", "bucket_name": "calends-files" }],', 1)
+          open(path, 'w').write(text)
+          print('database_id and R2 FILES binding preserved in wrangler.jsonc')
           PY
           git add -A
           if git diff --cached --quiet; then
